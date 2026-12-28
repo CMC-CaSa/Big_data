@@ -26,26 +26,26 @@ Les 20 supports sont répartis dans les dépôts de l'organisation. Suis les num
 
 | N° | Thème | Notion | Où |
 |---|---|---|---|
-| 001 | Bases pro | Fonctions, types, chemins, `main()` | [IA_103_Projets](https://github.com/CMC-CaSa/IA_103_Projets) |
-| 002 | Bases pro | Exceptions, nouvelles tentatives, logs | [IA_103_Projets](https://github.com/CMC-CaSa/IA_103_Projets) |
-| 003 | Bases pro | Tests, pytest, TDD | [IA_103_Projets](https://github.com/CMC-CaSa/IA_103_Projets) |
-| 004 | Bases pro | Git, secrets, données personnelles | [IA_103_Projets](https://github.com/CMC-CaSa/IA_103_Projets) |
-| 005 | Data et ML | Nettoyer avec pandas | [IA_Grps](https://github.com/CMC-CaSa/IA_Grps) |
-| 006 | Data et ML | Pipeline, fuite de données | [IA_Grps](https://github.com/CMC-CaSa/IA_Grps) |
-| 007 | Data et ML | Précision, rappel, seuil, coût | [IA_Grps](https://github.com/CMC-CaSa/IA_Grps) |
-| 008 | MLOps | Registre de modèles, mise en production, retour arrière | [IA_Grps](https://github.com/CMC-CaSa/IA_Grps) |
-| 009 | MLOps | Surveillance, dérive (PSI) | [IA_Grps](https://github.com/CMC-CaSa/IA_Grps) |
-| 010 | NLP | Tokens, négation, mots entiers | [IAODC_NLP_101](https://github.com/CMC-CaSa/IAODC_NLP_101) |
-| 011 | NLP | RAG sans bibliothèque | [IAODC_NLP_101](https://github.com/CMC-CaSa/IAODC_NLP_101) |
-| 012 | NLP | API sécurisée, codes HTTP | [IAODC_NLP_101](https://github.com/CMC-CaSa/IAODC_NLP_101) |
-| 013 | LLM | LoRA expliqué avec une matrice | [IAODC_Grp](https://github.com/CMC-CaSa/IAODC_Grp) |
-| 014 | LLM | Comparer deux modèles équitablement | [IAODC_Grp](https://github.com/CMC-CaSa/IAODC_Grp) |
-| 015 | LLMOps | Prompts versionnés, budget, cache, contrôles | [IAODC_Grp](https://github.com/CMC-CaSa/IAODC_Grp) |
+| 001 | Bases pro | Fonctions, types, chemins, `main()` | [mathematics-for-data-science](https://github.com/CMC-CaSa/mathematics-for-data-science) |
+| 002 | Bases pro | Exceptions, nouvelles tentatives, logs | [mathematics-for-data-science](https://github.com/CMC-CaSa/mathematics-for-data-science) |
+| 003 | Bases pro | Tests, pytest, TDD | [mathematics-for-data-science](https://github.com/CMC-CaSa/mathematics-for-data-science) |
+| 004 | Bases pro | Git, secrets, données personnelles | [mathematics-for-data-science](https://github.com/CMC-CaSa/mathematics-for-data-science) |
+| 005 | Data et ML | Nettoyer avec pandas | [data-science-labs](https://github.com/CMC-CaSa/data-science-labs) |
+| 006 | Data et ML | Pipeline, fuite de données | [data-science-labs](https://github.com/CMC-CaSa/data-science-labs) |
+| 007 | Data et ML | Précision, rappel, seuil, coût | [data-science-labs](https://github.com/CMC-CaSa/data-science-labs) |
+| 008 | MLOps | Registre de modèles, mise en production, retour arrière | [data-science-labs](https://github.com/CMC-CaSa/data-science-labs) |
+| 009 | MLOps | Surveillance, dérive (PSI) | [data-science-labs](https://github.com/CMC-CaSa/data-science-labs) |
+| 010 | NLP | Tokens, négation, mots entiers | [nlp-applications](https://github.com/CMC-CaSa/nlp-applications) |
+| 011 | NLP | RAG sans bibliothèque | [nlp-applications](https://github.com/CMC-CaSa/nlp-applications) |
+| 012 | NLP | API sécurisée, codes HTTP | [nlp-applications](https://github.com/CMC-CaSa/nlp-applications) |
+| 013 | LLM | LoRA expliqué avec une matrice | [llm-engineering-projects](https://github.com/CMC-CaSa/llm-engineering-projects) |
+| 014 | LLM | Comparer deux modèles équitablement | [llm-engineering-projects](https://github.com/CMC-CaSa/llm-engineering-projects) |
+| 015 | LLMOps | Prompts versionnés, budget, cache, contrôles | [llm-engineering-projects](https://github.com/CMC-CaSa/llm-engineering-projects) |
 | 016 | Big Data | MapReduce, shuffle, data skew | [Carte PDF](support_stagiaire_016_bigdata_mapreduce.pdf) et [exercice Python](support_stagiaire_016_bigdata_mapreduce.py) |
 | 017 | Big Data | Kafka, offsets, idempotence | [Carte PDF](support_stagiaire_017_bigdata_flux_sans_perte.pdf) et [exercice Python](support_stagiaire_017_bigdata_flux_sans_perte.py) |
 | 018 | Big Data | ETL relançable, bronze / argent / or | [Carte PDF](support_stagiaire_018_bigdata_etl_fiable.pdf) et [exercice Python](support_stagiaire_018_bigdata_etl_fiable.py) |
 | 019 | Industrie | Maintenance prédictive : capteurs, coût des pannes | [Carte PDF](support_stagiaire_019_industrie_maintenance_predictive.pdf) et [exercice Python](support_stagiaire_019_industrie_maintenance_predictive.py) |
-| 020 | Industrie | Tri des réclamations clients : NLP et humain | [IAODC_NLP_101](https://github.com/CMC-CaSa/IAODC_NLP_101) |
+| 020 | Industrie | Tri des réclamations clients : NLP et humain | [nlp-applications](https://github.com/CMC-CaSa/nlp-applications) |
 
 Les exemples sont volontairement petits, et les données sont inventées ou simulées. Ils servent à
 comprendre le principe, pas à remplacer les outils cités (Spark, Kafka, MLflow, FastAPI).
