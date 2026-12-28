@@ -14,10 +14,10 @@ Labs and projects on distributed computing: Hadoop MapReduce, PySpark, and real-
 
 ## Related repositories
 
-- [llm-engineering-projects](https://github.com/CMC-CaSa/llm-engineering-projects): LoRA fine-tuning, RAG and Langflow
-- [nlp-applications](https://github.com/CMC-CaSa/nlp-applications): chatbots, resume screening and sentiment analysis
-- [data-science-labs](https://github.com/CMC-CaSa/data-science-labs): statistics, data analysis and deep learning labs
-- [mathematics-for-data-science](https://github.com/CMC-CaSa/mathematics-for-data-science): linear algebra, statistics and Python exercises
+- [llm_engineering_projects](https://github.com/CMC-CaSa/llm_engineering_projects): LoRA fine-tuning, RAG and Langflow
+- [nlp_applications](https://github.com/CMC-CaSa/nlp_applications): chatbots, resume screening and sentiment analysis
+- [data_science_labs](https://github.com/CMC-CaSa/data_science_labs): statistics, data analysis and deep learning labs
+- [mathematics_for_data_science](https://github.com/CMC-CaSa/mathematics_for_data_science): linear algebra, statistics and Python exercises
 
 ---
 
