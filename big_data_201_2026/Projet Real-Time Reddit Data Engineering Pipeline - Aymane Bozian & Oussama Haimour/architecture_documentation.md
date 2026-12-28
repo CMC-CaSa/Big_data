@@ -88,7 +88,8 @@ The entire system runs on **Docker**, requiring just one command to deploy all c
 - **Partitioning**: Data is organized by year/month/day for efficient querying:
   - `/data/reddit/posts/year=2026/month=02/day=18/batch_xxx.parquet`
   - `/data/reddit/comments/year=2026/month=02/day=18/batch_yyy.parquet`
-- **Schema enforcement**: Uses Apache Arrow schemas to ensure type safety in Parquet files.
+- **Schema enforcement**: Uses Apache Arrow schemas to ensure type safety in Parquet files. A record that does not fit its schema is saved as JSON in `/data/reddit/rejected/`, so it does not block the others.
+- **No data loss**: Kafka offsets are committed only once the data is in HDFS. After a crash, Kafka sends the uncommitted messages again, so a batch can be written twice: drop duplicates on `id` when reading (`data_loader.py` does it).
 
 ### 3.6 HDFS (Hadoop Distributed File System)
 
@@ -130,8 +131,8 @@ To join posts with their comments for analysis:
 ```python
 import pandas as pd
 
-posts = pd.read_parquet("posts/")
-comments = pd.read_parquet("comments/")
+posts = pd.read_parquet("posts/").drop_duplicates("id")
+comments = pd.read_parquet("comments/").drop_duplicates("id")
 full_data = comments.merge(posts, left_on="post_id", right_on="id",
                            suffixes=("_comment", "_post"))
 ```

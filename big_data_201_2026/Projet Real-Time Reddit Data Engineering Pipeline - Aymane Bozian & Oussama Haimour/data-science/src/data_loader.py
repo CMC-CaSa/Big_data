@@ -55,11 +55,12 @@ def create_spark_session(app_name: str = "RedditDataScience"):
 def load_posts(spark, path: str = None):
     """
     Load posts from HDFS Parquet files.
+    hdfs-writer can write a batch twice after a crash: keep one row per id.
     Returns a PySpark DataFrame.
     """
     path = path or HDFS_POSTS_PATH
     logger.info("Loading posts from: %s", path)
-    df = spark.read.parquet(path)
+    df = spark.read.parquet(path).dropDuplicates(["id"])
     count = df.count()
     logger.info("Loaded %d posts", count)
     return df
@@ -67,12 +68,12 @@ def load_posts(spark, path: str = None):
 
 def load_comments(spark, path: str = None):
     """
-    Load comments from HDFS Parquet files.
+    Load comments from HDFS Parquet files, one row per id (see load_posts).
     Returns a PySpark DataFrame.
     """
     path = path or HDFS_COMMENTS_PATH
     logger.info("Loading comments from: %s", path)
-    df = spark.read.parquet(path)
+    df = spark.read.parquet(path).dropDuplicates(["id"])
     count = df.count()
     logger.info("Loaded %d comments", count)
     return df
@@ -86,7 +87,7 @@ def load_post_updates(spark, path: str = None):
     """
     path = path or HDFS_POST_UPDATES_PATH
     logger.info("Loading post updates from: %s", path)
-    df = spark.read.parquet(path)
+    df = spark.read.parquet(path).dropDuplicates(["id", "updated_at"])
     count = df.count()
     logger.info("Loaded %d post updates", count)
     return df
