@@ -9,9 +9,14 @@ Architecture:
 Data is buffered in memory and flushed to HDFS as Parquet files in batches.
 Files are partitioned by: year / month / day / subreddit.
 
+Delivery: Kafka offsets are committed only after the data is in HDFS, so a crash
+never loses a message. The last batch can be written twice: drop duplicates on
+`id` when reading.
+
 Directory structure:
     /data/reddit/posts/year=2026/month=02/day=18/subreddit=python/batch_001.parquet
     /data/reddit/comments/year=2026/month=02/day=18/subreddit=python/batch_001.parquet
+    /data/reddit/rejected/year=2026/month=02/day=18/post_001.jsonl   (records that do not fit the schema)
 """
 import json
 import logging
@@ -24,12 +29,11 @@ import uuid
 from datetime import datetime, timezone
 from io import BytesIO
 
-import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import requests
 from hdfs import InsecureClient
-from confluent_kafka import Consumer, KafkaError
+from confluent_kafka import Consumer, KafkaError, KafkaException
 
 # ── Logging ─────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -51,6 +55,10 @@ HDFS_BASE_PATH = os.getenv("HDFS_BASE_PATH", "/data/reddit")
 # Buffer settings
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "500"))          # records per batch
 FLUSH_INTERVAL_SECONDS = int(os.getenv("FLUSH_INTERVAL_SECONDS", "60"))  # max seconds between flushes
+RETRY_SECONDS = 10  # wait between two attempts when HDFS refuses a write
+# A flush also downloads the images of up to BATCH_SIZE posts. Past this delay Kafka
+# takes the partitions back and sends the same batch again.
+MAX_POLL_INTERVAL_MS = 60 * 60 * 1000
 
 # ── Shutdown ────────────────────────────────────────────────────────────────
 shutdown_event = threading.Event()
@@ -284,16 +292,57 @@ def download_images_for_record(
             image_urls = json.loads(image_urls)
         except (json.JSONDecodeError, TypeError):
             return []
+    if not isinstance(image_urls, list):
+        return []
 
     post_id = record.get("id", "unknown")
     hdfs_paths = []
 
     for i, url in enumerate(image_urls):
+        if not isinstance(url, str):
+            continue
         path = download_and_store_image(client, url, post_id, index=i)
         if path:
             hdfs_paths.append(path)
 
     return hdfs_paths
+
+
+def build_table(records: list[dict], schema: pa.Schema) -> pa.Table:
+    """Convert records to an Arrow table. Raises if one of them does not fit the schema."""
+    rows = []
+    for record in records:
+        row = {name: record.get(name) for name in schema.names}
+        if "image_urls" in row and not isinstance(row["image_urls"], str):
+            # Convert image_urls list to JSON string for Parquet storage
+            row["image_urls"] = json.dumps(row["image_urls"] or [])
+        rows.append(row)
+    return pa.Table.from_pylist(rows, schema=schema)
+
+
+def split_valid_records(records: list[dict], schema: pa.Schema) -> tuple[list[dict], list[dict]]:
+    """Separate the records that fit the schema from those that do not."""
+    valid, rejected = [], []
+    for record in records:
+        try:
+            build_table([record], schema)
+            valid.append(record)
+        except Exception as e:
+            logger.error("Record %s rejected: %s", record.get("id"), e)
+            rejected.append(record)
+    return valid, rejected
+
+
+def upload_to_hdfs(client: InsecureClient, path: str, data: bytes):
+    """
+    Write a file under a temporary name, then rename it. If the process dies during
+    the upload, Spark and pandas ignore the partial file (its name starts with "_").
+    """
+    directory, filename = path.rsplit("/", 1)
+    ensure_hdfs_directory(client, directory)
+    tmp_path = f"{directory}/_{filename}.tmp"
+    client.write(tmp_path, data=data, overwrite=True)
+    client.rename(tmp_path, path)
 
 
 def write_parquet_to_hdfs(
@@ -304,12 +353,15 @@ def write_parquet_to_hdfs(
     """
     Write a batch of records to HDFS as a Parquet file.
     Partitioned by year/month/day.
+    Records that do not fit the schema go to {HDFS_BASE_PATH}/rejected as JSON lines:
+    one of them must not block the whole batch.
     """
     if not records:
         return
 
     now = datetime.now(timezone.utc)
     batch_id = uuid.uuid4().hex[:12]
+    partition = f"year={now.year}/month={now.month:02d}/day={now.day:02d}"
 
     # Choose schema
     if content_type == "post":
@@ -322,63 +374,59 @@ def write_parquet_to_hdfs(
         schema = COMMENT_SCHEMA
         base_dir = f"{HDFS_BASE_PATH}/comments"
 
-    # Partition path
-    partition_path = (
-        f"{base_dir}/"
-        f"year={now.year}/"
-        f"month={now.month:02d}/"
-        f"day={now.day:02d}"
-    )
-
-    ensure_hdfs_directory(client, partition_path)
-
-    filename = f"batch_{batch_id}_{now.strftime('%H%M%S')}.parquet"
-    full_path = f"{partition_path}/{filename}"
-
-    # Build DataFrame and enforce schema
-    df = pd.DataFrame(records)
+    records, rejected = split_valid_records(records, schema)
+    if rejected:
+        lines = "".join(json.dumps(r) + "\n" for r in rejected)
+        path = f"{HDFS_BASE_PATH}/rejected/{partition}/{content_type}_{batch_id}.jsonl"
+        upload_to_hdfs(client, path, lines.encode("ascii"))
+        logger.error("%d %s records rejected → %s", len(rejected), content_type, path)
+    if not records:
+        return
 
     # ── For posts: download images and record HDFS paths ──
     if content_type == "post":
-        all_hdfs_paths = []
         images_downloaded = 0
-        for idx, record in enumerate(records):
+        for record in records:
             hdfs_paths = download_images_for_record(client, record)
-            all_hdfs_paths.append(json.dumps(hdfs_paths) if hdfs_paths else "[]")
+            record["image_hdfs_paths"] = json.dumps(hdfs_paths)
             images_downloaded += len(hdfs_paths)
-        df["image_hdfs_paths"] = all_hdfs_paths
-
-        # Convert image_urls list to JSON string for Parquet storage
-        df["image_urls"] = df["image_urls"].apply(
-            lambda x: json.dumps(x) if isinstance(x, list) else (x if isinstance(x, str) else "[]")
-        )
 
         if images_downloaded > 0:
             logger.info("  Downloaded %d images for %d posts", images_downloaded, len(records))
 
-    # Only keep columns that are in the schema
-    schema_names = [field.name for field in schema]
-    for col in schema_names:
-        if col not in df.columns:
-            df[col] = None
-
-    df = df[schema_names]
-
-    # Convert to Arrow table
-    table = pa.Table.from_pandas(df, schema=schema, preserve_index=False)
-
-    # Write to buffer
+    # Write to buffer, then upload to HDFS
     buf = BytesIO()
-    pq.write_table(table, buf, compression="snappy")
-    buf.seek(0)
+    pq.write_table(build_table(records, schema), buf, compression="snappy")
 
-    # Upload to HDFS
-    client.write(full_path, data=buf, overwrite=True)
+    full_path = f"{base_dir}/{partition}/batch_{batch_id}_{now.strftime('%H%M%S')}.parquet"
+    upload_to_hdfs(client, full_path, buf.getvalue())
 
     logger.info(
         "Wrote %d %s records → %s (%d bytes)",
         len(records), content_type, full_path, buf.getbuffer().nbytes,
     )
+
+
+def flush(client: InsecureClient, consumer: Consumer, buffers: dict[str, list[dict]]) -> int:
+    """
+    Write every buffer to HDFS, then commit the Kafka offsets. Returns the number of records.
+
+    The commit covers all the messages polled so far, so it must stay after the
+    last write: if a write raises, nothing is committed and Kafka keeps the messages.
+    """
+    written = 0
+    for content_type, records in buffers.items():
+        if records:
+            write_parquet_to_hdfs(client, records, content_type)
+            written += len(records)
+            records.clear()
+
+    try:
+        consumer.commit(asynchronous=False)
+    except KafkaException as e:
+        # The data is in HDFS. At worst these messages are read, and written, again.
+        logger.warning("Offsets not committed: %s", e)
+    return written
 
 
 # ── Kafka helpers ───────────────────────────────────────────────────────────
@@ -419,17 +467,15 @@ def main():
         "bootstrap.servers": KAFKA_BOOTSTRAP_SERVERS,
         "group.id": CONSUMER_GROUP_ID,
         "auto.offset.reset": "earliest",
-        "enable.auto.commit": True,
-        "auto.commit.interval.ms": 5000,
+        "enable.auto.commit": False,  # flush() commits, once the data is in HDFS
+        "max.poll.interval.ms": MAX_POLL_INTERVAL_MS,
     }
     consumer = Consumer(consumer_conf)
     consumer.subscribe(INPUT_TOPICS)
     logger.info("Subscribed to topics: %s", INPUT_TOPICS)
 
     # Buffers
-    post_buffer: list[dict] = []
-    comment_buffer: list[dict] = []
-    post_update_buffer: list[dict] = []
+    buffers: dict[str, list[dict]] = {"post": [], "comment": [], "post_update": []}
     last_flush = time.time()
     total_written = 0
 
@@ -442,13 +488,9 @@ def main():
                     data = json.loads(msg.value().decode("utf-8"))
                     content_type = data.get("content_type", "")
 
-                    if content_type == "post":
-                        post_buffer.append(data)
-                    elif content_type == "comment":
-                        comment_buffer.append(data)
-                    elif content_type == "post_update":
-                        post_update_buffer.append(data)
-                except (json.JSONDecodeError, UnicodeDecodeError) as e:
+                    if content_type in buffers:
+                        buffers[content_type].append(data)
+                except (ValueError, AttributeError, TypeError) as e:  # not JSON, or not an object
                     logger.warning("Failed to decode message: %s", e)
             elif msg is not None and msg.error():
                 if msg.error().code() != KafkaError._PARTITION_EOF:
@@ -457,47 +499,29 @@ def main():
             # Flush conditions: batch size reached or time elapsed
             now = time.time()
             should_flush = (
-                len(post_buffer) >= BATCH_SIZE
-                or len(comment_buffer) >= BATCH_SIZE
-                or len(post_update_buffer) >= BATCH_SIZE
+                any(len(records) >= BATCH_SIZE for records in buffers.values())
                 or (now - last_flush) >= FLUSH_INTERVAL_SECONDS
             )
 
-            if should_flush and (post_buffer or comment_buffer or post_update_buffer):
+            if should_flush and any(buffers.values()):
                 try:
-                    if post_buffer:
-                        write_parquet_to_hdfs(hdfs_client, post_buffer, "post")
-                        total_written += len(post_buffer)
-                        post_buffer.clear()
-
-                    if comment_buffer:
-                        write_parquet_to_hdfs(hdfs_client, comment_buffer, "comment")
-                        total_written += len(comment_buffer)
-                        comment_buffer.clear()
-
-                    if post_update_buffer:
-                        write_parquet_to_hdfs(hdfs_client, post_update_buffer, "post_update")
-                        total_written += len(post_update_buffer)
-                        post_update_buffer.clear()
-
+                    total_written += flush(hdfs_client, consumer, buffers)
                     last_flush = time.time()
                     logger.info("Total records written to HDFS: %d", total_written)
                 except Exception as e:
-                    logger.error("Failed to write to HDFS: %s", e)
+                    # Wait before reading more: the buffers must not grow while HDFS is down.
+                    logger.error("Failed to write to HDFS, retrying in %ds: %s", RETRY_SECONDS, e)
+                    shutdown_event.wait(RETRY_SECONDS)
 
     except KeyboardInterrupt:
         pass
     finally:
         # Final flush
         try:
-            if post_buffer:
-                write_parquet_to_hdfs(hdfs_client, post_buffer, "post")
-            if comment_buffer:
-                write_parquet_to_hdfs(hdfs_client, comment_buffer, "comment")
-            if post_update_buffer:
-                write_parquet_to_hdfs(hdfs_client, post_update_buffer, "post_update")
+            if any(buffers.values()):
+                total_written += flush(hdfs_client, consumer, buffers)
         except Exception as e:
-            logger.error("Final flush failed: %s", e)
+            logger.error("Final flush failed, Kafka will send these messages again: %s", e)
 
         consumer.close()
         logger.info("HDFS Writer shut down cleanly. Total: %d records", total_written)
