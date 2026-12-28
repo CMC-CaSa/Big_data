@@ -1,4 +1,27 @@
-# Big_data — Module Big Data / Algorithmique distribuée
+# Big Data Engineering
+
+Labs and projects on distributed computing: Hadoop MapReduce, PySpark, and real-time streaming pipelines with Kafka, Flink and HDFS. The work was done by AI trainees at CMC Casablanca-Settat. Course material is in French.
+
+## Highlights
+
+| Project | What it shows |
+|---|---|
+| [Real-time Reddit pipeline](<big_data_201_2026/Projet Real-Time Reddit Data Engineering Pipeline - Aymane Bozian & Oussama Haimour/>) | Reddit API, Kafka, Flink and HDFS, run with Docker Compose |
+| [Tweet sentiment analysis](<big_data_201_2026/tweet-sentiment-hadoop_Mahdi & Aya/>) | Kafka, Spark and HDFS with a sentiment model |
+| [PySpark labs](big_data_201_2026/Try_Pyspark/) | Android logs and Amazon reviews |
+| [MapReduce in Java](big_data_201_2026/Try_Hadoop_Java/) | Classic distributed algorithms |
+| [`Supports_Stagiaires/`](Supports_Stagiaires/) | Explanatory PDF cards and Python exercises (in French) |
+
+## Related repositories
+
+- [llm_engineering_projects](https://github.com/CMC-CaSa/llm_engineering_projects): LoRA fine-tuning, RAG and Langflow
+- [nlp_applications](https://github.com/CMC-CaSa/nlp_applications): chatbots, resume screening and sentiment analysis
+- [data_science_labs](https://github.com/CMC-CaSa/data_science_labs): statistics, data analysis and deep learning labs
+- [mathematics_for_data_science](https://github.com/CMC-CaSa/mathematics_for_data_science): linear algebra, statistics and Python exercises
+
+---
+
+# Module Big Data / Algorithmique distribuée
 
 ## Navigation du dépôt
 
