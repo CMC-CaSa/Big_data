@@ -6,6 +6,16 @@ All content for 2025-2026 is in [`DB_2025_2026/`](DB_2025_2026/). Start with its
 
 New work for 2026/2027 goes in [`IA_2026_2027/`](IA_2026_2027/).
 
+## About / À propos
+
+This repository holds course work in big data by AI trainees at CMC Casablanca-Settat, Morocco. Course material is in French.
+
+**How trainees submit work:** they fork the repository, add their project in a folder of their own, and submit it through a pull request. The maintainer often opens that pull request from the trainee's fork.
+
+**Activity on 2 January 2027:** 7 GitHub accounts other than the maintainer's have forked this repository. Work from 7 accounts was merged in the previous 12 months. This is mainly course work, not independent outside use.
+
+**En français :** ce dépôt rassemble les travaux des stagiaires en IA de CMC Casablanca-Settat. Thème : big data. Chaque stagiaire fait un fork, range son projet dans son dossier et le soumet par pull request ([mode d'emploi](https://github.com/CMC-CaSa#pour-les-stagiaires)). Au 2 janvier 2027, 7 comptes GitHub autres que celui du mainteneur ont forké le dépôt, et le travail de 7 comptes a été fusionné sur les 12 derniers mois.
+
 ## Licensing / Licence
 
 **This repository has no open-source licence.** You can read it and fork it on GitHub, but that does not allow you to reuse the files elsewhere.
